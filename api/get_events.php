@@ -17,6 +17,8 @@ $sql = "
         e.event_time,
         e.venue,
         e.capacity,
+        e.price,
+        e.event_image,
         u.name AS organizer_name
     FROM events e
     LEFT JOIN users u

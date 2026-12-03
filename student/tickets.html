@@ -15,6 +15,11 @@
         rel="stylesheet"
         href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
+    <!-- QR CODE LIBRARY -->
+    <script
+        src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js">
+    </script>
+
 
     <style>
 
@@ -379,6 +384,51 @@
         }
 
 
+        /* =====================================
+           PAYMENT BADGE
+        ===================================== */
+
+        .payment-badge {
+
+            display: inline-flex;
+
+            align-items: center;
+
+            gap: 5px;
+
+            margin-top: 9px;
+
+            margin-left: 5px;
+
+            padding:
+                5px 10px;
+
+            border-radius: 20px;
+
+            background: rgba(72, 187, 120, 0.15);
+
+            color: #8ee6b1;
+
+            font-size: 10px;
+
+            font-weight: 800;
+
+        }
+
+
+        .payment-badge.free {
+
+            background: rgba(37, 170, 225, 0.12);
+
+            color: #8ddcff;
+
+        }
+
+
+        /* =====================================
+           TICKET BODY
+        ===================================== */
+
         .ticket-body {
 
             padding: 22px;
@@ -459,6 +509,93 @@
         }
 
 
+        /* =====================================
+           QR CODE
+        ===================================== */
+
+        .qr-section {
+
+            margin-top: 22px;
+
+            padding-top: 20px;
+
+            border-top:
+                1px dashed #cbd5e0;
+
+            text-align: center;
+
+        }
+
+
+        .qr-title {
+
+            font-size: 10px;
+
+            color: #718096;
+
+            text-transform: uppercase;
+
+            letter-spacing: 1px;
+
+            font-weight: 800;
+
+            margin-bottom: 12px;
+
+        }
+
+
+        .qr-code {
+
+            width: 150px;
+
+            height: 150px;
+
+            margin: 0 auto;
+
+            padding: 8px;
+
+            background: white;
+
+            border:
+                1px solid #e2e8f0;
+
+            border-radius: 10px;
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+        }
+
+
+        .qr-code img {
+
+            max-width: 100%;
+
+            max-height: 100%;
+
+            display: block;
+
+        }
+
+
+        .qr-help {
+
+            color: #718096;
+
+            font-size: 10px;
+
+            margin-top: 9px;
+
+        }
+
+
+        /* =====================================
+           TICKET NUMBER
+        ===================================== */
+
         .ticket-number {
 
             border-top:
@@ -498,6 +635,91 @@
 
         }
 
+
+        /* =====================================
+           PAYMENT DETAILS
+        ===================================== */
+
+        .payment-info {
+
+            margin-top: 18px;
+
+            padding: 14px;
+
+            background: #f7fafc;
+
+            border:
+                1px solid #e5edf2;
+
+            border-radius: 11px;
+
+        }
+
+
+        .payment-row {
+
+            display: flex;
+
+            justify-content: space-between;
+
+            gap: 10px;
+
+            margin-bottom: 8px;
+
+            font-size: 11px;
+
+        }
+
+
+        .payment-row:last-child {
+
+            margin-bottom: 0;
+
+        }
+
+
+        .payment-label {
+
+            color: #718096;
+
+        }
+
+
+        .payment-value {
+
+            color: #102a43;
+
+            font-weight: 800;
+
+            text-align: right;
+
+        }
+
+
+        .payment-paid {
+
+            color: #168b4d;
+
+        }
+
+
+        .payment-free {
+
+            color: #168fc4;
+
+        }
+
+
+        .reference {
+
+            word-break: break-all;
+
+        }
+
+
+        /* =====================================
+           ACTIONS
+        ===================================== */
 
         .ticket-actions {
 
@@ -729,7 +951,6 @@
 </head>
 
 
-
 <body>
 
 
@@ -918,10 +1139,27 @@ document.addEventListener(
         }
 
 
-        const user =
-            JSON.parse(
-                storedUser
+        let user;
+
+        try {
+
+            user =
+                JSON.parse(
+                    storedUser
+                );
+
+        } catch (error) {
+
+            localStorage.removeItem(
+                "supaPassUser"
             );
+
+            window.location.href =
+                "/SupaPass-DU/auth/auth.html";
+
+            return;
+
+        }
 
 
         document.getElementById(
@@ -977,6 +1215,16 @@ document.addEventListener(
                     await fetch(
                         `/SupaPass-DU/api/get_bookings.php?user_id=${encodeURIComponent(userId)}`
                     );
+
+
+                if (!response.ok) {
+
+                    throw new Error(
+                        "Server returned " +
+                        response.status
+                    );
+
+                }
 
 
                 const data =
@@ -1037,6 +1285,152 @@ document.addEventListener(
 
 
         /* =====================================
+           FORMAT PRICE
+        ===================================== */
+
+        function formatPrice(
+            amount
+        ) {
+
+            const numericAmount =
+                Number(amount || 0);
+
+
+            if (
+                numericAmount <= 0
+            ) {
+
+                return "FREE";
+
+            }
+
+
+            return `KES ${numericAmount.toLocaleString(
+                "en-KE",
+                {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 2
+                }
+            )}`;
+
+        }
+
+
+
+        /* =====================================
+           CREATE QR DATA
+        ===================================== */
+
+        function createQRData(
+            booking
+        ) {
+
+            return JSON.stringify({
+
+                platform:
+                    "SupaPass DU",
+
+                ticket_number:
+                    booking.ticket_number ||
+                    "",
+
+                event_id:
+                    booking.event_id ||
+                    "",
+
+                event:
+                    booking.title ||
+                    "SupaPass DU Event",
+
+                student:
+                    user.name ||
+                    "Student",
+
+                status:
+                    booking.status ||
+                    "confirmed",
+
+                payment_status:
+                    booking.payment_status ||
+                    "FREE",
+
+                amount_paid:
+                    booking.amount_paid ||
+                    0
+
+            });
+
+        }
+
+
+
+        /* =====================================
+           GENERATE QR CODE
+        ===================================== */
+
+        function generateQRCode(
+            element,
+            booking
+        ) {
+
+            if (
+                typeof QRCode ===
+                "undefined"
+            ) {
+
+                element.innerHTML = `
+
+                    <div style="
+                        padding:20px;
+                        color:#718096;
+                        font-size:10px;
+                    ">
+
+                        QR code unavailable
+
+                    </div>
+
+                `;
+
+                return;
+
+            }
+
+
+            element.innerHTML = "";
+
+
+            new QRCode(
+                element,
+                {
+                    text:
+                        createQRData(
+                            booking
+                        ),
+
+                    width:
+                        130,
+
+                    height:
+                        130,
+
+                    colorDark:
+                        "#102a43",
+
+                    colorLight:
+                        "#ffffff",
+
+                    correctLevel:
+                        QRCode.CorrectLevel.M
+
+                }
+            );
+
+        }
+
+
+
+        /* =====================================
            CREATE TICKET CARD
         ===================================== */
 
@@ -1084,6 +1478,41 @@ document.addEventListener(
                 "CONFIRMED";
 
 
+            const paymentStatus =
+                (
+                    booking.payment_status ||
+                    "FREE"
+                ).toUpperCase();
+
+
+            const amountPaid =
+                Number(
+                    booking.amount_paid ||
+                    0
+                );
+
+
+            const isPaid =
+                paymentStatus ===
+                "PAID";
+
+
+            const paymentBadge =
+                isPaid
+                    ? `
+                        <span class="payment-badge">
+                            <i class="fa-solid fa-circle-check"></i>
+                            PAID
+                        </span>
+                      `
+                    : `
+                        <span class="payment-badge free">
+                            <i class="fa-solid fa-ticket"></i>
+                            FREE
+                        </span>
+                      `;
+
+
             card.innerHTML = `
 
                 <div class="ticket-top">
@@ -1106,6 +1535,8 @@ document.addEventListener(
                         ${status}
 
                     </span>
+
+                    ${paymentBadge}
 
                 </div>
 
@@ -1183,6 +1614,122 @@ document.addEventListener(
                     </div>
 
 
+                    <!-- PAYMENT INFORMATION -->
+
+                    <div class="payment-info">
+
+                        <div class="payment-row">
+
+                            <span class="payment-label">
+                                Ticket Price
+                            </span>
+
+                            <span class="payment-value">
+                                ${formatPrice(
+                                    booking.price
+                                )}
+                            </span>
+
+                        </div>
+
+
+                        <div class="payment-row">
+
+                            <span class="payment-label">
+                                Payment
+                            </span>
+
+                            <span class="
+                                payment-value
+                                ${isPaid
+                                    ? "payment-paid"
+                                    : "payment-free"}
+                            ">
+
+                                ${paymentStatus}
+
+                            </span>
+
+                        </div>
+
+
+                        <div class="payment-row">
+
+                            <span class="payment-label">
+                                Amount Paid
+                            </span>
+
+                            <span class="payment-value">
+
+                                ${formatPrice(
+                                    amountPaid
+                                )}
+
+                            </span>
+
+                        </div>
+
+
+                        ${
+                            isPaid &&
+                            booking.transaction_reference
+                                ? `
+
+                                <div class="payment-row">
+
+                                    <span class="payment-label">
+                                        M-PESA Reference
+                                    </span>
+
+                                    <span class="
+                                        payment-value
+                                        reference
+                                    ">
+
+                                        ${booking.transaction_reference}
+
+                                    </span>
+
+                                </div>
+
+                              `
+                                : ""
+                        }
+
+                    </div>
+
+
+                    <!-- QR CODE -->
+
+                    <div class="qr-section">
+
+                        <div class="qr-title">
+
+                            <i class="fa-solid fa-qrcode"></i>
+
+                            Event Entry QR Code
+
+                        </div>
+
+
+                        <div
+                            class="qr-code"
+                            id="qr-${booking.id}">
+
+                        </div>
+
+
+                        <div class="qr-help">
+
+                            Present this QR code at event entry.
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- TICKET NUMBER -->
+
                     <div class="ticket-number">
 
                         <div class="ticket-number-label">
@@ -1195,6 +1742,8 @@ document.addEventListener(
 
                     </div>
 
+
+                    <!-- ACTION BUTTONS -->
 
                     <div class="ticket-actions">
 
@@ -1224,6 +1773,18 @@ document.addEventListener(
                 </div>
 
             `;
+
+
+            const qrElement =
+                card.querySelector(
+                    `.qr-code`
+                );
+
+
+            generateQRCode(
+                qrElement,
+                booking
+            );
 
 
             card
@@ -1275,6 +1836,37 @@ document.addEventListener(
             const ticketNumber =
                 booking.ticket_number ||
                 "Generated";
+
+
+            const qrData =
+                createQRData(
+                    booking
+                );
+
+
+            const encodedQR =
+                encodeURIComponent(
+                    qrData
+                );
+
+
+            const qrURL =
+                `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodedQR}`;
+
+
+            const isPaid =
+                (
+                    booking.payment_status ||
+                    "FREE"
+                ).toUpperCase() ===
+                "PAID";
+
+
+            const paymentStatus =
+                (
+                    booking.payment_status ||
+                    "FREE"
+                ).toUpperCase();
 
 
             const html = `
@@ -1431,13 +2023,97 @@ body {
 
 }
 
+.payment {
+
+    margin-top:
+        25px;
+
+    padding:
+        15px;
+
+    background:
+        #f7fafc;
+
+    border:
+        1px solid #e5edf2;
+
+    border-radius:
+        10px;
+
+}
+
+.payment-row {
+
+    display:
+        flex;
+
+    justify-content:
+        space-between;
+
+    gap:
+        10px;
+
+    margin-bottom:
+        8px;
+
+    font-size:
+        12px;
+
+}
+
+.payment-row:last-child {
+
+    margin-bottom:
+        0;
+
+}
+
+.qr {
+
+    text-align:
+        center;
+
+    margin-top:
+        28px;
+
+    padding-top:
+        24px;
+
+    border-top:
+        1px dashed #cbd5e0;
+
+}
+
+.qr img {
+
+    width:
+        150px;
+
+    height:
+        150px;
+
+}
+
+.qr p {
+
+    font-size:
+        10px;
+
+    color:
+        #718096;
+
+    margin-top:
+        8px;
+
+}
+
 .number {
 
     border-top:
         1px dashed #cbd5e0;
 
     margin-top:
-        30px;
+        25px;
 
     padding-top:
         25px;
@@ -1601,6 +2277,94 @@ body {
         </div>
 
 
+        <div class="payment">
+
+            <div class="payment-row">
+
+                <span>
+                    Ticket Price
+                </span>
+
+                <strong>
+                    ${formatPrice(
+                        booking.price
+                    )}
+                </strong>
+
+            </div>
+
+
+            <div class="payment-row">
+
+                <span>
+                    Payment
+                </span>
+
+                <strong>
+                    ${paymentStatus}
+                </strong>
+
+            </div>
+
+
+            <div class="payment-row">
+
+                <span>
+                    Amount Paid
+                </span>
+
+                <strong>
+                    ${formatPrice(
+                        booking.amount_paid
+                    )}
+                </strong>
+
+            </div>
+
+
+            ${
+                isPaid &&
+                booking.transaction_reference
+                    ? `
+
+                    <div class="payment-row">
+
+                        <span>
+                            M-PESA Reference
+                        </span>
+
+                        <strong>
+                            ${booking.transaction_reference}
+                        </strong>
+
+                    </div>
+
+                  `
+                    : ""
+            }
+
+        </div>
+
+
+        <div class="qr">
+
+            <div class="label">
+                Event Entry QR Code
+            </div>
+
+            <br>
+
+            <img
+                src="${qrURL}"
+                alt="Ticket QR Code">
+
+            <p>
+                Present this QR code at event entry.
+            </p>
+
+        </div>
+
+
         <div class="number">
 
             <div class="label">
@@ -1708,6 +2472,28 @@ body {
                 "Generated";
 
 
+            const paymentStatus =
+                (
+                    booking.payment_status ||
+                    "FREE"
+                ).toUpperCase();
+
+
+            const isPaid =
+                paymentStatus ===
+                "PAID";
+
+
+            const qrData =
+                createQRData(
+                    booking
+                );
+
+
+            const qrURL =
+                `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(qrData)}`;
+
+
             const printWindow =
                 window.open(
                     "",
@@ -1739,6 +2525,7 @@ body {
                     <style>
 
                         body {
+
                             font-family:
                                 Arial,
                                 sans-serif;
@@ -1748,9 +2535,11 @@ body {
 
                             background:
                                 white;
+
                         }
 
                         .ticket {
+
                             max-width:
                                 650px;
 
@@ -1765,6 +2554,68 @@ body {
 
                             overflow:
                                 hidden;
+
+                        }
+
+                        .qr {
+
+                            text-align:
+                                center;
+
+                            margin-top:
+                                25px;
+
+                            padding-top:
+                                20px;
+
+                            border-top:
+                                1px dashed #cbd5e0;
+
+                        }
+
+                        .qr img {
+
+                            width:
+                                150px;
+
+                            height:
+                                150px;
+
+                        }
+
+                        .payment {
+
+                            margin-top:
+                                20px;
+
+                            padding:
+                                15px;
+
+                            background:
+                                #f7fafc;
+
+                            border:
+                                1px solid #e5edf2;
+
+                            border-radius:
+                                10px;
+
+                            font-size:
+                                12px;
+
+                        }
+
+                        .payment-row {
+
+                            display:
+                                flex;
+
+                            justify-content:
+                                space-between;
+
+                            margin-bottom:
+                                8px;
+
                         }
 
                     </style>
@@ -1873,6 +2724,110 @@ body {
                             </p>
 
 
+                            <div class="payment">
+
+                                <div class="payment-row">
+
+                                    <span>
+                                        Ticket Price
+                                    </span>
+
+                                    <strong>
+                                        ${formatPrice(
+                                            booking.price
+                                        )}
+                                    </strong>
+
+                                </div>
+
+
+                                <div class="payment-row">
+
+                                    <span>
+                                        Payment
+                                    </span>
+
+                                    <strong>
+                                        ${paymentStatus}
+                                    </strong>
+
+                                </div>
+
+
+                                <div class="payment-row">
+
+                                    <span>
+                                        Amount Paid
+                                    </span>
+
+                                    <strong>
+                                        ${formatPrice(
+                                            booking.amount_paid
+                                        )}
+                                    </strong>
+
+                                </div>
+
+
+                                ${
+                                    isPaid &&
+                                    booking.transaction_reference
+                                        ? `
+
+                                        <div class="payment-row">
+
+                                            <span>
+                                                M-PESA Reference
+                                            </span>
+
+                                            <strong>
+                                                ${booking.transaction_reference}
+                                            </strong>
+
+                                        </div>
+
+                                      `
+                                        : ""
+                                }
+
+                            </div>
+
+
+                            <div class="qr">
+
+                                <div style="
+                                    font-size:11px;
+                                    color:#718096;
+                                    text-transform:uppercase;
+                                    font-weight:800;
+                                ">
+
+                                    EVENT ENTRY QR CODE
+
+                                </div>
+
+
+                                <br>
+
+
+                                <img
+                                    src="${qrURL}"
+                                    alt="Ticket QR Code">
+
+
+                                <div style="
+                                    font-size:10px;
+                                    color:#718096;
+                                    margin-top:8px;
+                                ">
+
+                                    Present this QR code at event entry.
+
+                                </div>
+
+                            </div>
+
+
                             <hr style="
                                 margin:25px 0;
                                 border:none;
@@ -1945,7 +2900,7 @@ body {
                     printWindow.print();
 
                 },
-                500
+                700
             );
 
         }
